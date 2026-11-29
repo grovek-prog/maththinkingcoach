@@ -250,7 +250,8 @@ NAV = [
     ("Start Here", "start-here.html", None, None),
     ("Thinking with Numbers", "thinking-with-numbers.html", "thinking-with-numbers",
         [("All of Thinking with Numbers", "thinking-with-numbers.html")] +
-        [(f"{PORTALS[p]['name']}" + (" · The Math Schools Skip" if p == "the-math-schools-skip" else ""), f"{p}.html") for p in TWN_PORTALS]),
+        [(f"{PORTALS[p]['name']}" + (" · The Math Schools Skip" if p == "the-math-schools-skip" else ""), f"{p}.html") for p in TWN_PORTALS] +
+        [("Tim Urban · What's Our Problem?", "the-tim-urban-portal.html")]),
     ("Thinking with AI", "thinking-with-ai.html", "thinking-with-ai", None),
     ("Thinking Habits", "thinking-habits.html", "thinking-habits",
         [("All of Thinking Habits", "thinking-habits.html"), ("Tim Urban · What's Our Problem?", "the-tim-urban-portal.html")]),
