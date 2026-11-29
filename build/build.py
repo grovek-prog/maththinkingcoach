@@ -484,7 +484,7 @@ home = f"""
   <div class="wrap hero-inner">
     <p class="eyebrow">Math Thinking Coach</p>
     <h1><span class="h1-big">Math is a way of thinking.</span> <span class="h1-mid">Everyone can learn it.</span></h1>
-    <p class="lede">Interesting problems, surprising results, and the numbers that shape our lives.</p>
+    <p class="lede">Interesting problems, unexpected insights, and the power of mathematical thinking.</p>
     <p class="hero-ctas"><a class="btn big" href="start-here.html">Start here</a> <a class="btn big ghost" href="test-readiness.html">Preparing for a test?</a></p>
   </div>
 </section>
