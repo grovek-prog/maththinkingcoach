@@ -20,7 +20,15 @@ CSV = CONTENT / "posts.csv"
 ASSETS = CONTENT / "assets"
 MANIFEST = ASSETS / "manifest.json"
 NS = {"content": "http://purl.org/rss/1.0/modules/content/"}
-UA = {"User-Agent": "Mozilla/5.0 (Math Thinking Coach site builder)"}
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
+      "Accept-Language": "en-US,en;q=0.9"}
+PROBLEMS = []
+
+def report(msg):
+    """Show a problem on the GitHub Actions run page (visible without signing in)."""
+    PROBLEMS.append(msg)
+    print(f"::warning::{msg}")
 FIELDS = ["post_id", "post_date", "is_published", "email_sent_at", "inbox_sent_at", "type",
           "audience", "title", "subtitle", "podcast_url"]
 
@@ -46,7 +54,7 @@ def sync_feed():
     try:
         root = ET.fromstring(get(FEED))
     except Exception as e:
-        print(f"Could not read the feed ({e}); keeping existing content.")
+        report(f"Could not read the Substack feed: {e}")
         return 0
     rows = load_rows()
     by_slug = {r["post_id"].split(".", 1)[1]: r for r in rows}
@@ -112,11 +120,16 @@ def sync_all_posts():
             if len(batch) < 50:
                 break
     except Exception as e:
-        print(f"Could not list posts ({e}); checking known posts only.")
+        report(f"Could not list Substack posts: {e}")
+    ok = fail = 0
+    first_err = None
     for slug, row in list(by_slug.items()):
         try:
             post = json.loads(get(f"{API}/posts/{urllib.parse.quote(slug)}"))
-        except Exception:
+            ok += 1
+        except Exception as e:
+            fail += 1
+            first_err = first_err or f"{slug}: {e}"
             continue
         body = post.get("body_html") or ""
         if not body:
@@ -140,6 +153,9 @@ def sync_all_posts():
             row["title"], row["subtitle"] = title, subtitle; changed += 1
         if row.get("is_published") != "true":
             row["is_published"] = "true"; changed += 1
+    if fail and not ok:
+        report(f"Could not read any post from Substack ({fail} tried). First error: {first_err}")
+    print(f"Checked {ok} posts on Substack ({fail} failed).")
     if changed:
         save_rows(rows)
     return changed
@@ -187,3 +203,9 @@ if __name__ == "__main__":
     n += sync_all_posts()
     a = sync_assets()
     print(f"Done: {n} post changes, {a} new files.")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a") as f:
+            f.write(f"Substack sync: {n} post changes, {a} new files.\n")
+            for m in PROBLEMS:
+                f.write(f"- Problem: {m}\n")
