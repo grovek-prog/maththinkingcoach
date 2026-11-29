@@ -59,6 +59,7 @@ PORTALS = {
     "the-khan-academy-portal": dict(name="Khan Academy", short="Khan Academy", mono="KA", color="#14805e"),
     "the-ged-portal": dict(name="GED", short="GED", mono="GED", color="#8a5a00"),
     "the-ixl-portal": dict(name="IXL", short="IXL", mono="IXL", color="#5b6b2e"),
+    "the-tim-urban-portal": dict(name="Tim Urban", short="Tim Urban", mono="TU", color="#3b2f5c"),
 }
 TWN_PORTALS = ["the-math-schools-skip", "the-youcubed-portal", "the-brilliant-portal", "the-desmos-portal", "the-ted-ed-portal"]
 TR_PORTALS = ["the-satpsat-portal", "the-khan-academy-portal", "the-ged-portal", "the-ixl-portal"]
@@ -66,6 +67,12 @@ TWN_POSTS = ["the-penny-that-beat-10000", "when-99-accurate-means-about-9-likely
              "ten-math-problems-every-citizen-should", "multiplication-facts-protocol-for"]
 AI_POSTS = ["thinking-with-ai", "three-tools-for-thinking-with-ai", "ai-in-2027-are-we-preparing-students"]
 HABIT_POSTS = ["how-do-we-decide-what-is-true", "the-dunning-kruger-effect"]
+URBAN_PARTS = ["whats-our-problem-the-big-picture", "whats-our-problem-the-ladder", "whats-our-problem-the-liberal-games",
+    "whats-our-problem-politics-on-the-ladder", "whats-our-problem-the-downward-spiral", "whats-our-problem-rise-of-the-red-golem",
+    "whats-our-problem-social-justice-high-and-low", "whats-our-problem-the-tale-of-king-mustache",
+    "whats-our-problem-how-to-conquer-a-college", "whats-our-problem-the-digital-cudgel",
+    "whats-our-problem-how-to-conquer-a-society", "whats-our-problem-changing-course"]
+HABIT_PORTALS = ["the-tim-urban-portal"]
 TR_PAGES = ["sat", "sat-math", "ged-math", "ged-math-khan-academy-practice-guide"]
 
 SECTIONS = {
@@ -82,6 +89,8 @@ for s in PILLARS: place[s] = ("thinking-with-numbers", "the-math-schools-skip")
 for s in TASKS: place[s] = ("thinking-with-numbers", "the-youcubed-portal")
 for s in AI_POSTS: place[s] = ("thinking-with-ai", None)
 for s in HABIT_POSTS: place[s] = ("thinking-habits", None)
+for s in HABIT_PORTALS: place[s] = ("thinking-habits", None)
+for s in URBAN_PARTS: place[s] = ("thinking-habits", "the-tim-urban-portal")
 for s in TR_PORTALS: place[s] = ("test-readiness", None)
 place["sat"] = ("test-readiness", "the-satpsat-portal")
 place["sat-math"] = ("test-readiness", "the-satpsat-portal")
@@ -91,6 +100,10 @@ place["ged-math"] = ("test-readiness", "the-ged-portal")
 place["ged-math-khan-academy-practice-guide"] = ("test-readiness", "the-ged-portal")
 place["test-readiness"] = ("test-readiness", None)
 place["start-here"] = (None, None)
+# lists may name posts that haven't arrived from Substack yet; keep only those present
+for _lst in (TWN_PORTALS, TR_PORTALS, TWN_POSTS, AI_POSTS, HABIT_POSTS, HABIT_PORTALS, URBAN_PARTS):
+    _lst[:] = [x for x in _lst if x in posts]
+place = {k: v for k, v in place.items() if k in posts or k in SECTIONS}
 # manual placements (content/sections.json) override everything above
 _over = EXPORT / "sections.json"
 if _over.exists():
@@ -107,7 +120,7 @@ for s in posts:
     sec = place[s][0]
     if sec == "thinking-with-numbers" and s not in TWN_PORTALS + TWN_POSTS + PILLARS + TASKS: TWN_POSTS.append(s)
     if sec == "thinking-with-ai" and s not in AI_POSTS: AI_POSTS.append(s)
-    if sec == "thinking-habits" and s not in HABIT_POSTS: HABIT_POSTS.append(s)
+    if sec == "thinking-habits" and s not in HABIT_POSTS + HABIT_PORTALS + URBAN_PARTS: HABIT_POSTS.append(s)
 
 # downloaded copies of Substack-hosted images and files
 _mf = EXPORT / "assets" / "manifest.json"
@@ -239,7 +252,8 @@ NAV = [
         [("All of Thinking with Numbers", "thinking-with-numbers.html")] +
         [(f"{PORTALS[p]['name']}" + (" · The Math Schools Skip" if p == "the-math-schools-skip" else ""), f"{p}.html") for p in TWN_PORTALS]),
     ("Thinking with AI", "thinking-with-ai.html", "thinking-with-ai", None),
-    ("Thinking Habits", "thinking-habits.html", "thinking-habits", None),
+    ("Thinking Habits", "thinking-habits.html", "thinking-habits",
+        [("All of Thinking Habits", "thinking-habits.html"), ("Tim Urban · What's Our Problem?", "the-tim-urban-portal.html")]),
     ("Test Readiness", "test-readiness.html", "test-readiness",
         [("All of Test Readiness", "test-readiness.html"),
          ("SAT / PSAT", "the-satpsat-portal.html"), ("SAT Math Skill Map", "sat-math.html"),
@@ -261,6 +275,9 @@ def nav_html(active):
             items.append(f'<li><a href="{href}"{cls}>{html.escape(label)}</a></li>')
     return "".join(items)
 
+import hashlib
+CSS_VER = hashlib.md5((HERE / "style.css").read_bytes()).hexdigest()[:8]
+
 def page(title, body, active=None, description=TAGLINE, body_class=""):
     full_title = SITE if title == SITE else f"{title} · {SITE}"
     return f"""<!DOCTYPE html>
@@ -273,7 +290,7 @@ def page(title, body, active=None, description=TAGLINE, body_class=""):
 <meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(description)}">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v={CSS_VER}">
 </head>
 <body class="{body_class}">
 <a class="skip" href="#main">Skip to content</a>
@@ -335,7 +352,7 @@ def portal_card(slug):
 
 def series_nav(slug):
     """prev / next for the pillars, youcubed tasks and SAT skills"""
-    for seq, parent_label in ((PILLARS, "The Math Schools Skip"), (TASKS, "the youcubed Portal"),
+    for seq, parent_label in ((PILLARS, "The Math Schools Skip"), (TASKS, "the youcubed Portal"), (URBAN_PARTS, "the Tim Urban Portal"),
                               ([s for _, sk in SAT_SKILLS for s in sk], "the SAT Math Skill Map")):
         if slug in seq:
             i = seq.index(slug)
@@ -433,9 +450,15 @@ section_page("thinking-with-numbers",
 section_page("thinking-with-ai",
     "Learning as a dialogue: what AI does to how we think, and practical tools for using it as a thinking partner instead of an answer machine.",
     [("Posts", '<div class="cards">' + "".join(card(s, show_date=True) for s in AI_POSTS) + '</div>')])
+_habit_groups = []
+if HABIT_PORTALS:
+    _habit_groups.append(("Portals", '<div class="portal-grid">' + "".join(portal_card(s) for s in HABIT_PORTALS) + '</div>'))
+_habit_groups.append(("Posts", '<div class="cards">' + "".join(card(s, show_date=True) for s in HABIT_POSTS) + '</div>'))
+if URBAN_PARTS:
+    _habit_groups.append(("What's Our Problem? in twelve parts", '<div class="cards compact">' + "".join(card(s) for s in URBAN_PARTS) + '</div>'))
 section_page("thinking-habits",
     "How we decide what is true, and the habits of mind that keep us open to finding out we were wrong.",
-    [("Posts", '<div class="cards">' + "".join(card(s, show_date=True) for s in HABIT_POSTS) + '</div>')])
+    _habit_groups)
 
 # ---- archive
 def archive_list(slugs):
@@ -499,6 +522,7 @@ home = f"""
     <div class="block-head"><h2>Portals</h2><p class="muted">Each portal is a guided way into one great resource or idea, with problems to try along the way.</p></div>
     <h3 class="group-label">Thinking with Numbers</h3>
     <div class="portal-grid">{''.join(portal_card(s) for s in TWN_PORTALS)}</div>
+    {('<h3 class="group-label">Thinking Habits</h3><div class="portal-grid">' + ''.join(portal_card(s) for s in HABIT_PORTALS) + '</div>') if HABIT_PORTALS else ''}
     <h3 class="group-label">Test Readiness</h3>
     <div class="portal-grid">{''.join(portal_card(s) for s in TR_PORTALS)}</div>
   </section>
