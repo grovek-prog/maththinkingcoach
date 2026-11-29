@@ -22,10 +22,14 @@ TAGLINE = "Curiosity, creativity, confidence, and the belief that everyone can l
 EMAIL = "maththinkingcoach@gmail.com"
 
 # ---------------------------------------------------------------- metadata
+# Substack-only pages: the website has its own section pages for these
+SKIP = {"thinking-with-numbers-overview", "thinking-with-ai-overview", "thinking-habits-overview"}
 posts = {}
 for row in csv.DictReader(open(EXPORT / "posts.csv", encoding="utf-8")):
     pid, slug = row["post_id"].split(".", 1)
     if row["is_published"] != "true":
+        continue
+    if slug in SKIP:
         continue
     posts[slug] = dict(
         slug=slug, id=pid, title=row["title"].strip(), subtitle=row["subtitle"].strip(),
