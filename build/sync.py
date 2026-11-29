@@ -88,6 +88,62 @@ def sync_feed():
         save_rows(rows)
     return changed
 
+# ------------------------------------------------------------------ edits to older posts
+API = FEED.rsplit("/feed", 1)[0] + "/api/v1"
+
+def sync_all_posts():
+    """The feed only carries the newest ~20 posts. Check every known post (and
+    any published post missing from content/) through Substack's public API."""
+    rows = load_rows()
+    by_slug = {r["post_id"].split(".", 1)[1]: r for r in rows}
+    changed = 0
+    # find posts we don't have yet (e.g. older ones that never appeared in the feed)
+    try:
+        offset = 0
+        while offset < 1000:
+            batch = json.loads(get(f"{API}/archive?sort=new&offset={offset}&limit=50"))
+            if not batch:
+                break
+            for it in batch:
+                slug = it.get("slug")
+                if slug and slug not in by_slug and it.get("type") in ("newsletter", "page"):
+                    by_slug[slug] = None
+            offset += len(batch)
+            if len(batch) < 50:
+                break
+    except Exception as e:
+        print(f"Could not list posts ({e}); checking known posts only.")
+    for slug, row in list(by_slug.items()):
+        try:
+            post = json.loads(get(f"{API}/posts/{urllib.parse.quote(slug)}"))
+        except Exception:
+            continue
+        body = post.get("body_html") or ""
+        if not body:
+            continue
+        title = (post.get("title") or "").strip()
+        subtitle = (post.get("subtitle") or "").strip()
+        if row is None:
+            pid = f"{post.get('id') or int(time.time())}.{slug}"
+            (POSTS / f"{pid}.html").write_text(body, encoding="utf-8")
+            row = dict(post_id=pid, post_date=post.get("post_date", ""), is_published="true",
+                       type=post.get("type", "newsletter"), audience="everyone", title=title, subtitle=subtitle)
+            rows.append(row); by_slug[slug] = row
+            print(f"Added post: {title}"); changed += 1
+            continue
+        path = POSTS / f"{row['post_id']}.html"
+        old = path.read_text(encoding="utf-8") if path.exists() else ""
+        if text_of(old) != text_of(body) or ("button" in body and body.count("href=") != old.count("href=")):
+            path.write_text(body, encoding="utf-8")
+            print(f"Updated post: {title}"); changed += 1
+        if title and (row["title"] != title or row["subtitle"] != subtitle):
+            row["title"], row["subtitle"] = title, subtitle; changed += 1
+        if row.get("is_published") != "true":
+            row["is_published"] = "true"; changed += 1
+    if changed:
+        save_rows(rows)
+    return changed
+
 # ------------------------------------------------------------------ assets
 def original_url(src):
     """substackcdn.com/image/fetch/.../https%3A%2F%2Fsubstack-post-media... -> the S3 original"""
@@ -128,5 +184,6 @@ def sync_assets():
 
 if __name__ == "__main__":
     n = sync_feed()
+    n += sync_all_posts()
     a = sync_assets()
     print(f"Done: {n} post changes, {a} new files.")
