@@ -165,7 +165,7 @@ def main():
     h = HEAD.format(title="Math Thinking Coach — The Horizon Map") + header()
     h += f"""<section style="max-width: 1200px; margin: 0 auto; padding: 64px 32px 8px">
 <p style="margin: 0 0 12px; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #0E5A53">Grades 6–12 · Every route open to everyone, always</p>
-<h1 style="margin: 0; font-size: 60px; line-height: 1.05; font-weight: 700; max-width: 900px">How far will you see?</h1>
+<h1 style="margin: 0; font-size: 60px; line-height: 1.05; font-weight: 700; max-width: 900px">Math for your future</h1>
 <p style="margin: 20px 0 0; font-size: 20px; line-height: 1.55; color: {MUTED}; max-width: 760px">Nine routes lead out from where you stand: nine big ideas in mathematics. Every student travels every route at least to the graduation horizon. Beyond it, you choose where to go farther, and the farther you go, the more of the world you can see.</p>
 </section>
 <section aria-label="The Horizon Map" style="max-width: 1200px; margin: 0 auto; padding: 16px 32px 8px; display: flex; flex-wrap: wrap; gap: 32px; align-items: center">
