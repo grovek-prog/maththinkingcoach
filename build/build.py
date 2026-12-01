@@ -548,3 +548,10 @@ write("index.html", page(SITE, home, None, TAGLINE, "home"))
 if unmapped:
     print("UNMAPPED internal links:", *sorted(unmapped), sep="\n  ")
 print(f"Built {len(list(OUT.glob('*.html')))} pages into {OUT}")
+
+# ---- Horizon Map preview at /horizon/ (see horizon/README.md).
+# Runs after the main site is built; if it fails, the main site still publishes.
+_hz = HERE.parent / "horizon" / "build_horizon.py"
+if _hz.exists():
+    import subprocess
+    subprocess.run([sys.executable, str(_hz), str(OUT)], check=False)
